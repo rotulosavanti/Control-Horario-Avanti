@@ -395,6 +395,7 @@
               autocomplete="off" spellcheck="false">
           </div>
           <button class="btn btn-primary" onclick="guardarConfig()">Guardar y continuar</button>
+          <button class="btn btn-ghost" id="btn-config-volver" style="display:none" onclick="showScreen('select',false);state.screenHistory=[]">Cancelar</button>
         </div>
       </div>
       <div class="card">
@@ -416,7 +417,11 @@
     <section class="screen" id="screen-select">
       <p class="fecha-hoy" id="fecha-display"></p>
       <div class="card">
-        <div class="card-title">¿Quién eres?</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div class="card-title" style="margin-bottom:0">¿Quién eres?</div>
+          <button onclick="abrirConfig()" title="Cambiar URL del servidor"
+            style="background:var(--gris-claro);border:none;border-radius:8px;padding:6px 10px;font-size:1rem;cursor:pointer;color:var(--gris-texto)">⚙️</button>
+        </div>
         <div class="worker-list" id="worker-list">
           <div style="text-align:center;padding:20px;color:var(--gris-texto)">
             <div class="loader" style="border-color:rgba(26,58,92,.2);border-top-color:var(--azul);margin:0 auto 10px"></div>
@@ -660,6 +665,12 @@
     // ═══════════════════════════════════════════════════════
     // CONFIGURACIÓN
     // ═══════════════════════════════════════════════════════
+    function abrirConfig() {
+      document.getElementById('api-url-input').value = API_URL || '';
+      document.getElementById('btn-config-volver').style.display = API_URL ? 'flex' : 'none';
+      showScreen('config', false);
+    }
+
     function guardarConfig() {
       const url = document.getElementById('api-url-input').value.trim();
       if (!url.startsWith('https://script.google.com')) {
@@ -668,7 +679,8 @@
       }
       API_URL = url;
       localStorage.setItem(LS_API, url);
-      showScreen('select');
+      showScreen('select', false);
+      state.screenHistory = [];
       cargarTrabajadores();
     }
 
