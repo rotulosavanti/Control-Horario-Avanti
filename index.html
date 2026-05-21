@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a3a5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Control Horario — Rótulos Avanti</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* ── Variables ── */
+    :root {
+      --azul:        #1a3a5c;
+      --azul-medio:  #2a5298;
+      --azul-claro:  #3d7fc1;
+      --blanco:      #ffffff;
+      --gris-claro:  #f4f6f9;
+      --gris-medio:  #e1e5eb;
+      --gris-texto:  #6b7280;
+      --verde:       #22c55e;
+      --rojo:        #ef4444;
+      --naranja:     #f97316;
+      --amarillo:    #eab308;
+      --radio:       12px;
+      --sombra:      0 2px 12px rgba(0,0,0,.12);
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gris-claro); color: var(--azul); }
+    button { cursor: pointer; border: none; font-family: inherit; }
+    input  { font-family: inherit; }
+
+    /* ── Layout base ── */
+    #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Header ── */
+    .header {
+      background: var(--azul);
+      color: var(--blanco);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--sombra);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .3px; }
+    .header-sub { font-size: .75rem; opacity: .8; margin-top: 2px; }
+    .header-back {
+      background: rgba(255,255,255,.15);
+      color: var(--blanco);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+    .header-back:active { background: rgba(255,255,255,.25); }
+
+    /* ── Screens ── */
+    .screen { display: none; flex: 1; padding: 20px 16px; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--blanco);
+      border-radius: var(--radio);
+      padding: 20px;
+      box-shadow: var(--sombra);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--gris-texto);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 14px;
+    }
+
+    /* ── Botones principales ── */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 56px;
+      border-radius: var(--radio);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+      padding: 0 20px;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { opacity: .85; transform: scale(.98); }
+    .btn-primary   { background: var(--azul);    color: var(--blanco); }
+    .btn-verde     { background: var(--verde);   color: var(--blanco); }
+    .btn-naranja   { background: var(--naranja); color: var(--blanco); }
+    .btn-rojo      { background: var(--rojo);    color: var(--blanco); }
+    .btn-outline   { background: transparent; border: 2px solid var(--azul); color: var(--azul); }
+    .btn-ghost     { background: var(--gris-claro); color: var(--azul); }
+    .btn + .btn    { margin-top: 10px; }
+    .btn:disabled  { opacity: .4; cursor: not-allowed; }
+
+    /* ── Lista de trabajadores ── */
+    .worker-list { display: flex; flex-direction: column; gap: 10px; }
+    .worker-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--blanco);
+      border-radius: var(--radio);
+      padding: 16px 18px;
+      box-shadow: var(--sombra);
+      border: 2px solid transparent;
+      transition: border-color .15s, transform .1s;
+      text-align: left;
+      width: 100%;
+    }
+    .worker-btn:active { transform: scale(.98); border-color: var(--azul-claro); }
+    .worker-avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--azul);
+      color: var(--blanco);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .worker-name { font-size: 1rem; font-weight: 700; color: var(--azul); }
+    .worker-chevron { margin-left: auto; color: var(--gris-texto); font-size: 1.2rem; }
+
+    /* ── PIN pad ── */
+    #pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .pin-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--azul-medio);
+      background: transparent;
+      transition: background .15s;
+    }
+    .pin-dot.filled { background: var(--azul); border-color: var(--azul); }
+
+    .pin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+    .pin-key {
+      min-height: 64px;
+      border-radius: var(--radio);
+      background: var(--blanco);
+      box-shadow: var(--sombra);
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--azul);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .1s, transform .1s;
+      user-select: none;
+    }
+    .pin-key:active { background: var(--gris-medio); transform: scale(.94); }
+    .pin-key.key-del { font-size: 1rem; color: var(--gris-texto); }
+    .pin-key.key-ok  { background: var(--azul); color: var(--blanco); }
+    .pin-key.key-empty { box-shadow: none; background: transparent; pointer-events: none; }
+
+    /* ── Estado badge ── */
+    .estado-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    .estado-badge .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .estado-SIN_FICHAR      { background: #f1f5f9; color: var(--gris-texto); }
+    .estado-EN_JORNADA      { background: #dcfce7; color: #16a34a; }
+    .estado-EN_PAUSA        { background: #fff7ed; color: #c2410c; }
+    .estado-JORNADA_CERRADA { background: #f1f5f9; color: var(--gris-texto); }
+
+    /* ── Total horas ── */
+    .total-horas {
+      text-align: center;
+      padding: 14px 0;
+    }
+    .total-horas .horas-num {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--azul);
+      line-height: 1;
+    }
+    .total-horas .horas-label {
+      font-size: .8rem;
+      color: var(--gris-texto);
+      margin-top: 4px;
+    }
+    .alerta-9h {
+      background: #fef2f2;
+      border-left: 4px solid var(--rojo);
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    /* ── Tabla de fichajes del día ── */
+    .fichajes-tabla { width: 100%; border-collapse: collapse; }
+    .fichajes-tabla th, .fichajes-tabla td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--gris-medio);
+      font-size: .85rem;
+    }
+    .fichajes-tabla th { color: var(--gris-texto); font-weight: 600; }
+    .tipo-chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .tipo-ENTRADA    { background: #dcfce7; color: #15803d; }
+    .tipo-PAUSA      { background: #fff7ed; color: #c2410c; }
+    .tipo-FIN_PAUSA  { background: #dbeafe; color: #1e40af; }
+    .tipo-SALIDA     { background: #f3f4f6; color: #374151; }
+
+    /* ── Selector ubicación ── */
+    .ubicacion-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ubicacion-btn {
+      min-height: 56px;
+      border-radius: var(--radio);
+      border: 2px solid var(--gris-medio);
+      background: var(--blanco);
+      color: var(--azul);
+      font-size: .9rem;
+      font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px;
+      transition: border-color .15s, background .15s;
+    }
+    .ubicacion-btn.selected {
+      border-color: var(--azul);
+      background: var(--azul);
+      color: var(--blanco);
+    }
+    .campo-grupo { margin-bottom: 14px; }
+    .campo-label { font-size: .8rem; color: var(--gris-texto); font-weight: 600; margin-bottom: 6px; display: block; }
+    .campo-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 2px solid var(--gris-medio);
+      border-radius: var(--radio);
+      font-size: 1rem;
+      color: var(--azul);
+      background: var(--blanco);
+    }
+    .campo-input:focus { outline: none; border-color: var(--azul-claro); }
+
+    /* ── Geo ── */
+    .geo-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--gris-claro);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .82rem;
+      color: var(--gris-texto);
+      margin-bottom: 14px;
+    }
+    .geo-toggle { accent-color: var(--azul); width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--azul);
+      color: var(--blanco);
+      padding: 14px 22px;
+      border-radius: var(--radio);
+      font-size: .95rem;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      z-index: 999;
+      transition: transform .3s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.error { background: var(--rojo); }
+    #toast.success { background: var(--verde); }
+    #toast.offline { background: var(--naranja); }
+
+    /* ── Loader ── */
+    .loader {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-top-color: var(--blanco);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Offline banner ── */
+    #offline-banner {
+      display: none;
+      background: var(--naranja);
+      color: var(--blanco);
+      text-align: center;
+      padding: 8px;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+    body.offline #offline-banner { display: block; }
+
+    /* ── Config screen ── */
+    .config-form { display: flex; flex-direction: column; gap: 14px; }
+    .config-info {
+      background: #eff6ff;
+      border-left: 4px solid var(--azul-claro);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: .85rem;
+      color: #1e40af;
+    }
+
+    /* ── Fecha ── */
+    .fecha-hoy {
+      text-align: center;
+      color: var(--gris-texto);
+      font-size: .82rem;
+      margin-bottom: 8px;
+    }
+
+    /* ── Responsive ── */
+    @media (min-width: 480px) {
+      .screen { padding: 24px 24px; max-width: 480px; margin: 0 auto; width: 100%; }
+      .pin-grid { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="offline-banner">Sin conexión — Los fichajes se guardarán y enviarán al recuperar la red</div>
+  <div id="app">
+    <!-- ── Header ── -->
+    <header class="header" id="main-header">
+      <div>
+        <h1>Control Horario</h1>
+        <div class="header-sub" id="header-sub">Rótulos Avanti</div>
+      </div>
+      <button class="header-back" id="btn-back" style="display:none" onclick="goBack()">← Atrás</button>
+    </header>
+
+    <!-- ══════════════════════════════════════════
+         PANTALLA 0: Configuración inicial
+    ══════════════════════════════════════════ -->
+    <section class="screen active" id="screen-config">
+      <div class="card">
+        <div class="card-title">Configuración inicial</div>
+        <div class="config-info" style="margin-bottom:16px">
+          Para empezar, necesitas pegar la URL de tu Google Apps Script. Solo hay que hacerlo una vez.
+        </div>
+        <div class="config-form">
+          <div class="campo-grupo">
+            <label class="campo-label">URL del Apps Script</label>
+            <input type="url" class="campo-input" id="api-url-input"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              autocomplete="off" spellcheck="false">
+          </div>
+          <button class="btn btn-primary" onclick="guardarConfig()">Guardar y continuar</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">¿Dónde encuentro la URL?</div>
+        <p style="font-size:.85rem;color:var(--gris-texto);line-height:1.6">
+          1. Abre Google Apps Script<br>
+          2. Haz clic en <strong>Implementar → Nueva implementación</strong><br>
+          3. Tipo: <strong>Aplicación web</strong><br>
+          4. Ejecutar como: <strong>Yo mismo</strong><br>
+          5. Acceso: <strong>Cualquier persona</strong><br>
+          6. Copia la URL que aparece
+        </p>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         PANTALLA 1: Selección de trabajador
+    ══════════════════════════════════════════ -->
+    <section class="screen" id="screen-select">
+      <p class="fecha-hoy" id="fecha-display"></p>
+      <div class="card">
+        <div class="card-title">¿Quién eres?</div>
+        <div class="worker-list" id="worker-list">
+          <div style="text-align:center;padding:20px;color:var(--gris-texto)">
+            <div class="loader" style="border-color:rgba(26,58,92,.2);border-top-color:var(--azul);margin:0 auto 10px"></div>
+            Cargando trabajadores…
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         PANTALLA 2: Entrada de PIN
+    ══════════════════════════════════════════ -->
+    <section class="screen" id="screen-pin">
+      <div class="card" style="text-align:center">
+        <div class="card-title">Introduce tu PIN</div>
+        <div id="pin-dots">
+          <div class="pin-dot" data-i="0"></div>
+          <div class="pin-dot" data-i="1"></div>
+          <div class="pin-dot" data-i="2"></div>
+          <div class="pin-dot" data-i="3"></div>
+        </div>
+        <div id="pin-error" style="color:var(--rojo);font-size:.85rem;min-height:20px;margin-bottom:10px"></div>
+        <div class="pin-grid" id="pin-grid">
+          <button class="pin-key" data-val="1">1</button>
+          <button class="pin-key" data-val="2">2</button>
+          <button class="pin-key" data-val="3">3</button>
+          <button class="pin-key" data-val="4">4</button>
+          <button class="pin-key" data-val="5">5</button>
+          <button class="pin-key" data-val="6">6</button>
+          <button class="pin-key" data-val="7">7</button>
+          <button class="pin-key" data-val="8">8</button>
+          <button class="pin-key" data-val="9">9</button>
+          <button class="pin-key key-del" data-val="del">⌫</button>
+          <button class="pin-key" data-val="0">0</button>
+          <button class="pin-key key-ok"  data-val="ok">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         PANTALLA 3: Dashboard trabajador
+    ══════════════════════════════════════════ -->
+    <section class="screen" id="screen-dashboard">
+      <!-- Estado + horas -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span id="estado-badge" class="estado-badge"></span>
+          <span id="fecha-badge" style="font-size:.8rem;color:var(--gris-texto)"></span>
+        </div>
+        <div id="alerta-9h" class="alerta-9h" style="display:none">
+          ⚠️ Llevas más de 9h de jornada. Límite convenio metal Barcelona.
+        </div>
+        <div class="total-horas">
+          <div class="horas-num" id="total-horas-display">00:00</div>
+          <div class="horas-label">horas trabajadas hoy</div>
+        </div>
+      </div>
+
+      <!-- Acciones -->
+      <div class="card" id="card-acciones">
+        <div class="card-title">Registrar</div>
+        <div id="acciones-container"></div>
+      </div>
+
+      <!-- Modal fichaje -->
+      <div id="modal-fichaje" style="display:none">
+        <div class="card">
+          <div class="card-title">Detalles del fichaje</div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">Ubicación</label>
+            <div class="ubicacion-btns">
+              <button class="ubicacion-btn" id="btn-taller" onclick="selUbicacion('TALLER')">
+                🏭 Taller
+              </button>
+              <button class="ubicacion-btn" id="btn-desplazamiento" onclick="selUbicacion('DESPLAZAMIENTO')">
+                🚐 Desplazamiento
+              </button>
+            </div>
+          </div>
+
+          <div id="campo-cliente" style="display:none" class="campo-grupo">
+            <label class="campo-label">Nombre del cliente *</label>
+            <input type="text" class="campo-input" id="input-cliente" placeholder="Empresa / cliente">
+          </div>
+
+          <div class="geo-row">
+            <input type="checkbox" class="geo-toggle" id="geo-check" checked>
+            <label for="geo-check">Registrar mi ubicación GPS al fichar (opcional)</label>
+          </div>
+
+          <button class="btn btn-primary" id="btn-confirmar-fichaje" onclick="confirmarFichaje()">
+            Confirmar fichaje
+          </button>
+          <button class="btn btn-ghost" onclick="cancelarFichaje()" style="margin-top:8px">
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+      <!-- Registro del día -->
+      <div class="card">
+        <div class="card-title">Fichajes de hoy</div>
+        <div id="tabla-fichajes-hoy">
+          <p style="color:var(--gris-texto);font-size:.9rem;text-align:center;padding:10px 0">
+            Sin fichajes hoy
+          </p>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost" onclick="cerrarSesion()" style="margin-top:4px">
+        Salir
+      </button>
+    </section>
+  </div>
+
+  <!-- Toast global -->
+  <div id="toast"></div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // CONFIGURACIÓN
+    // ═══════════════════════════════════════════════════════
+    const LS_API    = 'ch_api_url';
+    const LS_GEO_OK = 'ch_geo_consent';
+    let API_URL     = localStorage.getItem(LS_API) || '';
+
+    // ═══════════════════════════════════════════════════════
+    // ESTADO DE LA APP
+    // ═══════════════════════════════════════════════════════
+    let state = {
+      trabajadores: [],
+      trabajadorActual: null,   // { id, nombre }
+      pinBuffer: '',
+      estadoActual: 'SIN_FICHAR',
+      accionPendiente: null,    // tipo_evento a registrar
+      ubicacion: null,
+      screenHistory: []
+    };
+
+    // ═══════════════════════════════════════════════════════
+    // INICIALIZACIÓN
+    // ═══════════════════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', () => {
+      registrarSW();
+      monitorearConexion();
+      actualizarFechaDisplay();
+
+      if (!API_URL) {
+        showScreen('config');
+      } else {
+        showScreen('select');
+        cargarTrabajadores();
+      }
+
+      // PIN grid events
+      document.querySelectorAll('.pin-key').forEach(btn => {
+        btn.addEventListener('click', () => manejarPin(btn.dataset.val));
+      });
+    });
+
+    // ═══════════════════════════════════════════════════════
+    // SERVICE WORKER
+    // ═══════════════════════════════════════════════════════
+    function registrarSW() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => {
+            // Escuchar mensajes del SW (sync completado)
+            navigator.serviceWorker.addEventListener('message', e => {
+              if (e.data && e.data.type === 'SYNC_COMPLETE') {
+                mostrarToast('✅ Fichajes sincronizados', 'success');
+              }
+            });
+          })
+          .catch(err => console.warn('SW no registrado:', err));
+      }
+    }
+
+    function triggerSync() {
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'SYNC_NOW' });
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CONEXIÓN
+    // ═══════════════════════════════════════════════════════
+    function monitorearConexion() {
+      const update = () => {
+        document.body.classList.toggle('offline', !navigator.onLine);
+        if (navigator.onLine) triggerSync();
+      };
+      window.addEventListener('online',  update);
+      window.addEventListener('offline', update);
+      update();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // NAVEGACIÓN
+    // ═══════════════════════════════════════════════════════
+    function showScreen(name, pushHistory = true) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+
+      const back = document.getElementById('btn-back');
+      const sub  = document.getElementById('header-sub');
+
+      if (name === 'config' || name === 'select') {
+        back.style.display = 'none';
+        sub.textContent = 'Rótulos Avanti';
+        state.screenHistory = [];
+      } else {
+        back.style.display = 'block';
+        if (pushHistory) state.screenHistory.push(name);
+      }
+
+      if (name === 'pin' && state.trabajadorActual) {
+        sub.textContent = state.trabajadorActual.nombre;
+      }
+      if (name === 'dashboard' && state.trabajadorActual) {
+        sub.textContent = state.trabajadorActual.nombre;
+      }
+    }
+
+    function goBack() {
+      state.screenHistory.pop();
+      const prev = state.screenHistory[state.screenHistory.length - 1];
+      if (prev === 'pin') {
+        // Desde pin, volver a selección
+        showScreen('select', false);
+        state.screenHistory = [];
+        resetPin();
+      } else {
+        showScreen('select', false);
+        state.screenHistory = [];
+        resetPin();
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CONFIGURACIÓN
+    // ═══════════════════════════════════════════════════════
+    function guardarConfig() {
+      const url = document.getElementById('api-url-input').value.trim();
+      if (!url.startsWith('https://script.google.com')) {
+        mostrarToast('URL inválida. Debe ser de script.google.com', 'error');
+        return;
+      }
+      API_URL = url;
+      localStorage.setItem(LS_API, url);
+      showScreen('select');
+      cargarTrabajadores();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // FECHA
+    // ═══════════════════════════════════════════════════════
+    function actualizarFechaDisplay() {
+      const el = document.getElementById('fecha-display');
+      if (!el) return;
+      const ahora = new Date();
+      const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      el.textContent = ahora.toLocaleDateString('es-ES', opts);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // TRABAJADORES
+    // ═══════════════════════════════════════════════════════
+    async function cargarTrabajadores() {
+      const lista = document.getElementById('worker-list');
+      lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--gris-texto)"><div class="loader" style="border-color:rgba(26,58,92,.2);border-top-color:var(--azul);margin:0 auto 10px"></div>Cargando trabajadores…</div>';
+
+      try {
+        const data = await apiGet('trabajadores_publicos');
+        state.trabajadores = data.trabajadores || [];
+        renderWorkerList();
+      } catch (err) {
+        lista.innerHTML = `<div style="text-align:center;padding:20px;color:var(--rojo)">
+          Error al cargar trabajadores.<br>
+          <button class="btn btn-outline" onclick="cargarTrabajadores()" style="margin-top:12px;width:auto;padding:0 20px">
+            Reintentar
+          </button>
+        </div>`;
+      }
+    }
+
+    function renderWorkerList() {
+      const lista = document.getElementById('worker-list');
+      if (state.trabajadores.length === 0) {
+        lista.innerHTML = '<p style="color:var(--gris-texto);text-align:center;padding:16px">No hay trabajadores. Configura el sistema desde el panel de admin.</p>';
+        return;
+      }
+      lista.innerHTML = state.trabajadores.map(t => `
+        <button class="worker-btn" onclick="seleccionarTrabajador('${t.id}', '${escapeHtml(t.nombre)}')">
+          <div class="worker-avatar">${iniciales(t.nombre)}</div>
+          <span class="worker-name">${escapeHtml(t.nombre)}</span>
+          <span class="worker-chevron">›</span>
+        </button>
+      `).join('');
+    }
+
+    function seleccionarTrabajador(id, nombre) {
+      state.trabajadorActual = { id, nombre };
+      state.pinBuffer = '';
+      resetPin();
+      showScreen('pin');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // PIN
+    // ═══════════════════════════════════════════════════════
+    function manejarPin(val) {
+      if (val === 'del') {
+        state.pinBuffer = state.pinBuffer.slice(0, -1);
+      } else if (val === 'ok') {
+        if (state.pinBuffer.length === 4) verificarPin();
+        return;
+      } else {
+        if (state.pinBuffer.length >= 4) return;
+        state.pinBuffer += val;
+      }
+      actualizarDots();
+      if (state.pinBuffer.length === 4) {
+        // Auto-verificar al completar
+        setTimeout(verificarPin, 100);
+      }
+    }
+
+    function actualizarDots() {
+      document.querySelectorAll('.pin-dot').forEach((dot, i) => {
+        dot.classList.toggle('filled', i < state.pinBuffer.length);
+      });
+    }
+
+    function resetPin() {
+      state.pinBuffer = '';
+      actualizarDots();
+      document.getElementById('pin-error').textContent = '';
+    }
+
+    async function verificarPin() {
+      if (state.pinBuffer.length !== 4) return;
+
+      // Deshabilitar teclado temporalmente
+      setEnabled(false);
+
+      try {
+        const pinHash = await sha256(state.pinBuffer);
+        const data = await apiGet('estado', {
+          trabajador_id: state.trabajadorActual.id,
+          pin_hash: pinHash
+        });
+
+        state.estadoActual = data.estado;
+        state.pinHash = pinHash; // guardar para el fichaje
+        renderDashboard(data);
+        showScreen('dashboard');
+      } catch (err) {
+        document.getElementById('pin-error').textContent = err.message || 'PIN incorrecto';
+        state.pinBuffer = '';
+        actualizarDots();
+        // Vibración de error
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+      } finally {
+        setEnabled(true);
+      }
+    }
+
+    function setEnabled(enabled) {
+      document.querySelectorAll('.pin-key').forEach(b => b.disabled = !enabled);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // DASHBOARD
+    // ═══════════════════════════════════════════════════════
+    function renderDashboard(data) {
+      // Estado badge
+      const etiquetas = {
+        'SIN_FICHAR':      'Sin fichar hoy',
+        'EN_JORNADA':      'En jornada',
+        'EN_PAUSA':        'En pausa',
+        'JORNADA_CERRADA': 'Jornada cerrada'
+      };
+      const badge = document.getElementById('estado-badge');
+      badge.className = `estado-badge estado-${data.estado}`;
+      badge.innerHTML = `<span class="dot"></span>${etiquetas[data.estado] || data.estado}`;
+
+      // Fecha
+      document.getElementById('fecha-badge').textContent = data.fecha || '';
+
+      // Total horas
+      document.getElementById('total-horas-display').textContent = data.total_hoy || '00:00';
+
+      // Alerta 9h
+      document.getElementById('alerta-9h').style.display = data.alerta_9h ? 'block' : 'none';
+
+      // Acciones
+      renderAcciones(data.acciones_disponibles || []);
+
+      // Tabla fichajes
+      renderFichajesHoy(data.fichajes || []);
+
+      // Ocultar modal si estaba abierto
+      cancelarFichaje();
+    }
+
+    function renderAcciones(acciones) {
+      const container = document.getElementById('acciones-container');
+      const config = {
+        'ENTRADA':   { label: '▶ ENTRADA',   clase: 'btn-verde' },
+        'PAUSA':     { label: '⏸ PAUSA',     clase: 'btn-naranja' },
+        'FIN_PAUSA': { label: '▶ FIN PAUSA', clase: 'btn-primary' },
+        'SALIDA':    { label: '⏹ SALIDA',    clase: 'btn-rojo' }
+      };
+
+      container.innerHTML = acciones.map(a => {
+        const c = config[a] || { label: a, clase: 'btn-primary' };
+        return `<button class="btn ${c.clase}" onclick="iniciarFichaje('${a}')">${c.label}</button>`;
+      }).join('');
+    }
+
+    function renderFichajesHoy(fichajes) {
+      const el = document.getElementById('tabla-fichajes-hoy');
+      if (!fichajes || fichajes.length === 0) {
+        el.innerHTML = '<p style="color:var(--gris-texto);font-size:.9rem;text-align:center;padding:10px 0">Sin fichajes hoy</p>';
+        return;
+      }
+      el.innerHTML = `
+        <table class="fichajes-tabla">
+          <thead><tr>
+            <th>Hora</th><th>Tipo</th><th>Lugar</th>
+          </tr></thead>
+          <tbody>
+            ${fichajes.map(f => `
+              <tr>
+                <td>${f.hora || ''}</td>
+                <td><span class="tipo-chip tipo-${f.tipo}">${f.tipo || ''}</span></td>
+                <td>${f.ubicacion === 'DESPLAZAMIENTO' ? `🚐 ${f.cliente || ''}` : '🏭 Taller'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // FICHAJE
+    // ═══════════════════════════════════════════════════════
+    function iniciarFichaje(tipoEvento) {
+      state.accionPendiente = tipoEvento;
+      state.ubicacion = null;
+
+      // Restablecer UI del modal
+      document.getElementById('btn-taller').classList.remove('selected');
+      document.getElementById('btn-desplazamiento').classList.remove('selected');
+      document.getElementById('campo-cliente').style.display = 'none';
+      document.getElementById('input-cliente').value = '';
+      document.getElementById('modal-fichaje').style.display = 'block';
+      document.getElementById('card-acciones').style.display = 'none';
+
+      // Scroll al modal
+      document.getElementById('modal-fichaje').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarFichaje() {
+      document.getElementById('modal-fichaje').style.display = 'none';
+      document.getElementById('card-acciones').style.display = 'block';
+      state.accionPendiente = null;
+      state.ubicacion = null;
+    }
+
+    function selUbicacion(tipo) {
+      state.ubicacion = tipo;
+      document.getElementById('btn-taller').classList.toggle('selected', tipo === 'TALLER');
+      document.getElementById('btn-desplazamiento').classList.toggle('selected', tipo === 'DESPLAZAMIENTO');
+      document.getElementById('campo-cliente').style.display = tipo === 'DESPLAZAMIENTO' ? 'block' : 'none';
+    }
+
+    async function confirmarFichaje() {
+      if (!state.ubicacion) {
+        mostrarToast('Selecciona la ubicación', 'error');
+        return;
+      }
+      const cliente = document.getElementById('input-cliente').value.trim();
+      if (state.ubicacion === 'DESPLAZAMIENTO' && !cliente) {
+        mostrarToast('Escribe el nombre del cliente', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-confirmar-fichaje');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="loader"></div> Registrando…';
+
+      let latitud = '', longitud = '';
+
+      // Geolocalización opcional
+      if (document.getElementById('geo-check').checked) {
+        try {
+          const pos = await obtenerGeo();
+          latitud  = String(pos.coords.latitude);
+          longitud = String(pos.coords.longitude);
+        } catch (e) {
+          // Geo denegada o no disponible — continuamos sin ella
+        }
+      }
+
+      try {
+        const data = await apiPost({
+          action: 'fichar',
+          trabajador_id: state.trabajadorActual.id,
+          pin_hash: state.pinHash,
+          tipo_evento: state.accionPendiente,
+          ubicacion: state.ubicacion,
+          cliente: cliente || '',
+          latitud: latitud,
+          longitud: longitud,
+          dispositivo: navigator.userAgent.substring(0, 100)
+        });
+
+        if (data.offline) {
+          mostrarToast('📦 Sin conexión — fichaje guardado localmente', 'offline', 4000);
+        } else {
+          mostrarToast(`✅ ${data.mensaje}`, 'success');
+          if (navigator.vibrate) navigator.vibrate(200);
+        }
+
+        state.estadoActual = data.estado || state.estadoActual;
+        renderDashboard({
+          estado: data.estado || state.estadoActual,
+          total_hoy: data.total_hoy || '00:00',
+          acciones_disponibles: data.acciones_disponibles || [],
+          fichajes: [] // recargamos del servidor si online
+        });
+
+        // Si está online, recargar el estado completo
+        if (navigator.onLine && !data.offline) {
+          setTimeout(async () => {
+            try {
+              const updated = await apiGet('estado', {
+                trabajador_id: state.trabajadorActual.id,
+                pin_hash: state.pinHash
+              });
+              renderDashboard(updated);
+            } catch (e) { /* no crítico */ }
+          }, 800);
+        }
+
+      } catch (err) {
+        mostrarToast(err.message || 'Error al fichar', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Confirmar fichaje';
+      }
+    }
+
+    function cerrarSesion() {
+      state.trabajadorActual = null;
+      state.pinHash = null;
+      state.pinBuffer = '';
+      resetPin();
+      showScreen('select', false);
+      state.screenHistory = [];
+    }
+
+    function obtenerGeo() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) { reject(new Error('No soportado')); return; }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: 5000,
+          maximumAge: 0,
+          enableHighAccuracy: true
+        });
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // API
+    // ═══════════════════════════════════════════════════════
+    async function apiGet(action, params = {}) {
+      const url = new URL(API_URL);
+      url.searchParams.set('action', action);
+      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Error del servidor');
+      return data;
+    }
+
+    async function apiPost(body) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok && res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.ok && !data.offline) throw new Error(data.error || 'Error del servidor');
+      return data;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // UTILIDADES
+    // ═══════════════════════════════════════════════════════
+    async function sha256(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function iniciales(nombre) {
+      return nombre.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    let toastTimer;
+    function mostrarToast(msg, tipo = '', duracion = 3000) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `show ${tipo}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), duracion);
+    }
+  </script>
+</body>
+</html>

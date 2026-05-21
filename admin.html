@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>Admin — Control Horario Rótulos Avanti</title>
+  <style>
+    :root {
+      --azul:       #1a3a5c;
+      --azul-medio: #2a5298;
+      --azul-claro: #3d7fc1;
+      --blanco:     #ffffff;
+      --gris-claro: #f4f6f9;
+      --gris-medio: #e1e5eb;
+      --gris-texto: #6b7280;
+      --verde:      #22c55e;
+      --rojo:       #ef4444;
+      --naranja:    #f97316;
+      --amarillo:   #eab308;
+      --radio:      10px;
+      --sombra:     0 2px 12px rgba(0,0,0,.1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 15px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gris-claro); color: var(--azul); min-height: 100vh; }
+    button { cursor: pointer; border: none; font-family: inherit; }
+    input, select, textarea { font-family: inherit; }
+    a { color: var(--azul-claro); }
+
+    /* ── Layout ── */
+    .page { display: flex; flex-direction: column; min-height: 100vh; }
+    .header {
+      background: var(--azul);
+      color: var(--blanco);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 20;
+      box-shadow: var(--sombra);
+    }
+    .header h1 { font-size: 1.1rem; font-weight: 700; }
+    .header-sub { font-size: .75rem; opacity: .75; margin-top: 2px; }
+    .btn-logout {
+      background: rgba(255,255,255,.15);
+      color: var(--blanco);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,.25); }
+
+    .main { display: flex; flex: 1; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px;
+      background: var(--blanco);
+      border-right: 1px solid var(--gris-medio);
+      padding: 20px 0;
+      flex-shrink: 0;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      color: var(--gris-texto);
+      font-size: .9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+    .nav-item:hover { background: var(--gris-claro); color: var(--azul); }
+    .nav-item.active { border-left-color: var(--azul); background: #eff6ff; color: var(--azul); font-weight: 700; }
+    .nav-section { padding: 16px 20px 6px; font-size: .72rem; color: var(--gris-texto); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+
+    /* ── Content ── */
+    .content { flex: 1; padding: 24px; overflow-x: hidden; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--blanco);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--azul); }
+    .card-sub { font-size: .82rem; color: var(--gris-texto); margin-top: 2px; }
+
+    /* ── Botones ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: .875rem;
+      font-weight: 600;
+      transition: opacity .15s;
+      min-height: 38px;
+    }
+    .btn:hover { opacity: .88; }
+    .btn:active { opacity: .75; }
+    .btn-primary  { background: var(--azul);    color: var(--blanco); }
+    .btn-verde    { background: var(--verde);   color: var(--blanco); }
+    .btn-rojo     { background: var(--rojo);    color: var(--blanco); }
+    .btn-outline  { border: 2px solid var(--azul); color: var(--azul); background: transparent; }
+    .btn-ghost    { background: var(--gris-claro); color: var(--azul); }
+    .btn-sm       { padding: 6px 12px; font-size: .8rem; min-height: 32px; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Formularios ── */
+    .form-grid { display: grid; gap: 14px; }
+    .form-grid-2 { grid-template-columns: 1fr 1fr; }
+    .campo-label { display: block; font-size: .8rem; color: var(--gris-texto); font-weight: 600; margin-bottom: 5px; }
+    .campo-input, .campo-select {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 8px;
+      font-size: .9rem;
+      color: var(--azul);
+      background: var(--blanco);
+    }
+    .campo-input:focus, .campo-select:focus {
+      outline: none;
+      border-color: var(--azul-claro);
+      box-shadow: 0 0 0 3px rgba(61,127,193,.15);
+    }
+    .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+
+    /* ── Tablas ── */
+    .tabla-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    thead th {
+      background: #f8fafc;
+      color: var(--gris-texto);
+      font-weight: 700;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 2px solid var(--gris-medio);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--gris-medio);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Chips ── */
+    .chip {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .chip-verde    { background: #dcfce7; color: #15803d; }
+    .chip-rojo     { background: #fee2e2; color: #b91c1c; }
+    .chip-naranja  { background: #ffedd5; color: #c2410c; }
+    .chip-azul     { background: #dbeafe; color: #1e40af; }
+    .chip-gris     { background: #f1f5f9; color: #475569; }
+
+    /* ── Stat cards ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--blanco);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 16px 18px;
+      border-left: 4px solid var(--azul);
+    }
+    .stat-card.verde  { border-left-color: var(--verde); }
+    .stat-card.rojo   { border-left-color: var(--rojo); }
+    .stat-card.naranja{ border-left-color: var(--naranja); }
+    .stat-num   { font-size: 1.8rem; font-weight: 800; color: var(--azul); line-height: 1; }
+    .stat-label { font-size: .78rem; color: var(--gris-texto); margin-top: 4px; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: var(--blanco);
+      border-radius: var(--radio);
+      padding: 24px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 8px 40px rgba(0,0,0,.2);
+    }
+    .modal-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+    /* ── Alerta ── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: .875rem;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .alert-ok   { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .alert-err  { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--gris-texto);
+    }
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+    /* ── Loader ── */
+    .loader {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-top-color: var(--blanco);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .loader-dark {
+      border-color: rgba(26,58,92,.2);
+      border-top-color: var(--azul);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Login ── */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--azul);
+      padding: 20px;
+    }
+    .login-box {
+      background: var(--blanco);
+      border-radius: 16px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.3);
+    }
+    .login-logo { text-align: center; margin-bottom: 24px; }
+    .login-logo .logo-text { font-size: 1.3rem; font-weight: 800; color: var(--azul); }
+    .login-logo .logo-sub  { font-size: .85rem; color: var(--gris-texto); }
+    .login-error { color: var(--rojo); font-size: .85rem; margin-top: 10px; text-align: center; min-height: 20px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--azul);
+      color: var(--blanco);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: .9rem;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,.2);
+      z-index: 999;
+      transform: translateY(80px);
+      transition: transform .3s ease;
+      max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); }
+    #toast.ok   { background: var(--verde); }
+    #toast.err  { background: var(--rojo); }
+
+    /* ── Indicador activo ── */
+    .activo-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .activo-dot.on  { background: var(--verde); }
+    .activo-dot.off { background: var(--gris-texto); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     LOGIN
+══════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-text">🏭 Rótulos Avanti</div>
+      <div class="logo-sub">Panel de Administración</div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:14px">
+      <div>
+        <label class="campo-label">URL del Apps Script</label>
+        <input type="url" class="campo-input" id="login-url"
+          placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div>
+        <label class="campo-label">Token de administrador</label>
+        <input type="password" class="campo-input" id="login-token"
+          placeholder="Token generado con setup()"
+          onkeydown="if(event.key==='Enter') doLogin()">
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()" id="btn-login">
+      Entrar al panel
+    </button>
+    <div class="login-error" id="login-error"></div>
+
+    <div style="margin-top:16px;font-size:.78rem;color:var(--gris-texto);text-align:center">
+      El token se genera ejecutando <code>setup()</code><br>en Google Apps Script.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP ADMIN
+══════════════════════════════════════════ -->
+<div class="page" id="admin-app" style="display:none">
+  <header class="header">
+    <div>
+      <h1>Panel de Administración</h1>
+      <div class="header-sub" id="header-empresa">Rótulos Avanti — Control Horario</div>
+    </div>
+    <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
+  </header>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="nav-section">Fichajes</div>
+      <button class="nav-item active" onclick="showPanel('hoy')">📋 Hoy</button>
+      <button class="nav-item" onclick="showPanel('rango')">📅 Por fechas</button>
+      <button class="nav-item" onclick="showPanel('mensual')">📊 Resumen mensual</button>
+      <div class="nav-section">Gestión</div>
+      <button class="nav-item" onclick="showPanel('trabajadores')">👷 Trabajadores</button>
+      <button class="nav-item" onclick="showPanel('correcciones')">✏️ Correcciones</button>
+      <button class="nav-item" onclick="showPanel('config')">⚙️ Configuración</button>
+    </nav>
+
+    <!-- Content -->
+    <main class="content">
+
+      <!-- ─── PANEL: HOY ─── -->
+      <div class="panel active" id="panel-hoy">
+        <div class="card-header" style="margin-bottom:16px">
+          <div>
+            <div class="card-title">Fichajes de hoy</div>
+            <div class="card-sub" id="fecha-hoy-label"></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="cargarHoy()">🔄 Actualizar</button>
+            <button class="btn btn-outline btn-sm" onclick="exportarCSV('hoy')">⬇ CSV</button>
+          </div>
+        </div>
+
+        <div id="alertas-hoy"></div>
+
+        <div class="stats-grid" id="stats-hoy"></div>
+
+        <div class="card">
+          <div class="tabla-wrapper">
+            <table id="tabla-hoy">
+              <thead><tr>
+                <th>Trabajador</th><th>Hora</th><th>Tipo</th>
+                <th>Ubicación</th><th>Cliente</th><th>Total</th>
+              </tr></thead>
+              <tbody id="tbody-hoy">
+                <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--gris-texto)">
+                  <div class="loader loader-dark" style="margin:0 auto 10px"></div>Cargando…
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PANEL: RANGO ─── -->
+      <div class="panel" id="panel-rango">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Fichajes por rango de fechas</div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px">
+            <div>
+              <label class="campo-label">Desde</label>
+              <input type="date" class="campo-input" id="rango-desde" style="width:160px">
+            </div>
+            <div>
+              <label class="campo-label">Hasta</label>
+              <input type="date" class="campo-input" id="rango-hasta" style="width:160px">
+            </div>
+            <div>
+              <label class="campo-label">Trabajador</label>
+              <select class="campo-select" id="rango-trabajador" style="width:180px">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="cargarRango()" style="margin-top:19px">Buscar</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportarCSV('rango')" style="margin-top:19px">⬇ CSV</button>
+          </div>
+
+          <div class="tabla-wrapper">
+            <table>
+              <thead><tr>
+                <th>Fecha</th><th>Trabajador</th><th>Hora</th>
+                <th>Tipo</th><th>Ubicación</th><th>Cliente</th><th>Acción</th>
+              </tr></thead>
+              <tbody id="tbody-rango">
+                <tr><td colspan="7" class="empty-state">Selecciona un rango y pulsa Buscar</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PANEL: MENSUAL ─── -->
+      <div class="panel" id="panel-mensual">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Resumen mensual</div>
+          </div>
+          <div class="form-row" style="margin-bottom:16px">
+            <div>
+              <label class="campo-label">Mes</label>
+              <select class="campo-select" id="mes-sel" style="width:130px">
+                <option value="1">Enero</option><option value="2">Febrero</option>
+                <option value="3">Marzo</option><option value="4">Abril</option>
+                <option value="5">Mayo</option><option value="6">Junio</option>
+                <option value="7">Julio</option><option value="8">Agosto</option>
+                <option value="9">Septiembre</option><option value="10">Octubre</option>
+                <option value="11">Noviembre</option><option value="12">Diciembre</option>
+              </select>
+            </div>
+            <div>
+              <label class="campo-label">Año</label>
+              <input type="number" class="campo-input" id="anio-sel" style="width:100px" min="2020" max="2099">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="cargarMensual()" style="margin-top:19px">Ver resumen</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportarCSV('mensual')" style="margin-top:19px">⬇ CSV</button>
+          </div>
+
+          <div class="alert alert-info" style="font-size:.82rem">
+            ℹ️ <strong>Referencia legal:</strong> La jornada máxima anual es 1.746h (Convenio Metal Barcelona).
+            Las horas extra se calculan sobre la jornada pactada configurada.
+          </div>
+
+          <div class="tabla-wrapper">
+            <table>
+              <thead><tr>
+                <th>Trabajador</th>
+                <th>Días trabajados</th>
+                <th>Horas trabajadas</th>
+                <th>Horas pactadas</th>
+                <th>Horas extra</th>
+              </tr></thead>
+              <tbody id="tbody-mensual">
+                <tr><td colspan="5" class="empty-state">Selecciona mes y año</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PANEL: TRABAJADORES ─── -->
+      <div class="panel" id="panel-trabajadores">
+        <div class="card-header" style="margin-bottom:16px">
+          <div class="card-title">Gestión de trabajadores</div>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalTrabajador()">+ Nuevo trabajador</button>
+        </div>
+
+        <div class="card">
+          <div class="tabla-wrapper">
+            <table>
+              <thead><tr>
+                <th>Nombre</th><th>Estado</th><th>Alta</th><th>Acciones</th>
+              </tr></thead>
+              <tbody id="tbody-trabajadores">
+                <tr><td colspan="4" style="text-align:center;padding:30px;color:var(--gris-texto)">
+                  <div class="loader loader-dark" style="margin:0 auto 10px"></div>Cargando…
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PANEL: CORRECCIONES ─── -->
+      <div class="panel" id="panel-correcciones">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Registro de correcciones</div>
+              <div class="card-sub">Trazabilidad completa de modificaciones (art. 34.9 ET)</div>
+            </div>
+          </div>
+          <div class="alert alert-warn">
+            ⚠️ Las correcciones no modifican los registros originales. Quedan anotadas como enmiendas
+            con trazabilidad completa (quién, cuándo, motivo). Los fichajes originales son inalterables.
+          </div>
+
+          <div class="form-grid" style="max-width:600px;margin-bottom:20px">
+            <div>
+              <label class="campo-label">ID del fichaje a corregir</label>
+              <input type="text" class="campo-input" id="corr-id" placeholder="UUID del fichaje">
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="campo-label">Campo a modificar</label>
+                <select class="campo-select" id="corr-campo">
+                  <option value="timestamp_local">Hora local</option>
+                  <option value="ubicacion">Ubicación</option>
+                  <option value="cliente">Cliente</option>
+                  <option value="latitud">Latitud</option>
+                  <option value="longitud">Longitud</option>
+                  <option value="dispositivo">Dispositivo</option>
+                </select>
+              </div>
+              <div>
+                <label class="campo-label">Valor anterior</label>
+                <input type="text" class="campo-input" id="corr-ant" placeholder="Valor antes">
+              </div>
+            </div>
+            <div>
+              <label class="campo-label">Valor nuevo</label>
+              <input type="text" class="campo-input" id="corr-nuevo" placeholder="Valor corregido">
+            </div>
+            <div>
+              <label class="campo-label">Motivo (obligatorio) *</label>
+              <input type="text" class="campo-input" id="corr-motivo"
+                placeholder="Explica el motivo de la corrección">
+            </div>
+            <div>
+              <button class="btn btn-primary" onclick="enviarCorreccion()">Registrar corrección</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── PANEL: CONFIGURACIÓN ─── -->
+      <div class="panel" id="panel-config">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px">Configuración del sistema</div>
+          <div class="form-grid" style="max-width:480px">
+            <div>
+              <label class="campo-label">Nombre de la empresa</label>
+              <input type="text" class="campo-input" id="cfg-empresa" placeholder="Rótulos Avanti">
+            </div>
+            <div>
+              <label class="campo-label">Jornada diaria pactada (horas)</label>
+              <input type="number" class="campo-input" id="cfg-jornada" min="1" max="12" step="0.5" value="8">
+            </div>
+            <div>
+              <label class="campo-label">Horas extra máximas anuales</label>
+              <input type="number" class="campo-input" id="cfg-extra-max" min="0" max="200" value="80">
+            </div>
+            <div>
+              <label class="campo-label">Límite de alerta de jornada (horas)</label>
+              <input type="number" class="campo-input" id="cfg-limite-alerta" min="6" max="12" step="0.5" value="9">
+            </div>
+            <div>
+              <button class="btn btn-primary" onclick="guardarConfig()">Guardar configuración</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Información legal</div>
+          <div class="alert alert-ok">
+            ✅ <strong>RD-ley 8/2019, art. 34.9 ET:</strong> Este sistema cumple el registro obligatorio de jornada.
+            Los datos se conservan 4 años. Exporta el CSV ante cualquier inspección de trabajo.
+          </div>
+          <div class="alert alert-info">
+            🔒 <strong>RGPD / LOPD-GDD:</strong> Sin biometría. Geolocalización puntual con consentimiento.
+            Datos alojados en Google Workspace (EU Standard Contractual Clauses).
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Trabajador ═══ -->
+<div class="modal-overlay" id="modal-trabajador">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-trabajador-title">Nuevo trabajador</div>
+    <div class="form-grid">
+      <input type="hidden" id="modal-t-id">
+      <div>
+        <label class="campo-label">Nombre completo *</label>
+        <input type="text" class="campo-input" id="modal-t-nombre" placeholder="Nombre Apellido">
+      </div>
+      <div>
+        <label class="campo-label">PIN (4 dígitos) *</label>
+        <input type="password" class="campo-input" id="modal-t-pin"
+          placeholder="Dejar vacío para no cambiar" maxlength="4" pattern="\d{4}">
+        <div style="font-size:.75rem;color:var(--gris-texto);margin-top:4px">Exactamente 4 dígitos numéricos</div>
+      </div>
+      <div id="campo-activo-wrap" style="display:none">
+        <label class="campo-label">Estado</label>
+        <select class="campo-select" id="modal-t-activo">
+          <option value="true">Activo</option>
+          <option value="false">Inactivo (deshabilitado)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModalTrabajador()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarTrabajador()" id="btn-guardar-t">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  // ═══════════════════════════════════════════════════════
+  // ESTADO
+  // ═══════════════════════════════════════════════════════
+  let API_URL   = '';
+  let ADMIN_TOKEN = '';
+  let fichajosHoy   = [];
+  let fichajesRango = [];
+  let resumenMensual = [];
+  let trabajadoresList = [];
+
+  // ═══════════════════════════════════════════════════════
+  // LOGIN
+  // ═══════════════════════════════════════════════════════
+  // Restaurar sesión
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedUrl   = localStorage.getItem('ch_admin_url');
+    const savedToken = sessionStorage.getItem('ch_admin_token');
+    if (savedUrl) document.getElementById('login-url').value = savedUrl;
+
+    if (savedUrl && savedToken) {
+      API_URL = savedUrl;
+      ADMIN_TOKEN = savedToken;
+      iniciarAdmin();
+    }
+
+    // Defaults de fechas
+    const hoy = new Date().toISOString().substring(0, 10);
+    const haceMes = new Date(Date.now() - 30 * 86400000).toISOString().substring(0, 10);
+    document.getElementById('rango-desde').value = haceMes;
+    document.getElementById('rango-hasta').value = hoy;
+
+    const ahora = new Date();
+    document.getElementById('mes-sel').value = ahora.getMonth() + 1;
+    document.getElementById('anio-sel').value = ahora.getFullYear();
+  });
+
+  async function doLogin() {
+    const url   = document.getElementById('login-url').value.trim();
+    const token = document.getElementById('login-token').value.trim();
+    const errEl = document.getElementById('login-error');
+    const btn   = document.getElementById('btn-login');
+
+    if (!url || !token) { errEl.textContent = 'Introduce la URL y el token'; return; }
+
+    btn.innerHTML = '<div class="loader"></div> Verificando…';
+    btn.disabled = true;
+    errEl.textContent = '';
+
+    try {
+      API_URL = url;
+      ADMIN_TOKEN = token;
+      const data = await apiGet('config');
+      if (!data.ok) throw new Error(data.error);
+
+      localStorage.setItem('ch_admin_url', url);
+      sessionStorage.setItem('ch_admin_token', token);
+
+      iniciarAdmin(data.config);
+    } catch (err) {
+      errEl.textContent = err.message || 'Token incorrecto o URL inválida';
+      API_URL = ''; ADMIN_TOKEN = '';
+    } finally {
+      btn.innerHTML = 'Entrar al panel';
+      btn.disabled = false;
+    }
+  }
+
+  function iniciarAdmin(config) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-app').style.display = 'flex';
+
+    if (config) cargarConfigUI(config);
+    cargarHoy();
+    cargarTrabajadoresAdmin();
+  }
+
+  function logout() {
+    sessionStorage.removeItem('ch_admin_token');
+    API_URL = ''; ADMIN_TOKEN = '';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('admin-app').style.display = 'none';
+    document.getElementById('login-token').value = '';
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // NAVEGACIÓN
+  // ═══════════════════════════════════════════════════════
+  function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => {
+      if (b.getAttribute('onclick').includes("'" + name + "'")) b.classList.add('active');
+    });
+
+    if (name === 'trabajadores') cargarTrabajadoresAdmin();
+    if (name === 'config') cargarConfigAdmin();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // PANEL HOY
+  // ═══════════════════════════════════════════════════════
+  async function cargarHoy() {
+    const hoy = new Date().toISOString().substring(0, 10);
+    document.getElementById('fecha-hoy-label').textContent =
+      new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const tbody = document.getElementById('tbody-hoy');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--gris-texto)"><div class="loader loader-dark" style="margin:0 auto 10px"></div>Cargando…</td></tr>';
+
+    try {
+      const data = await apiGet('fichajes', { desde: hoy, hasta: hoy });
+      fichajosHoy = data.fichajes || [];
+      renderHoy();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--rojo);padding:20px">${err.message}</td></tr>`;
+    }
+  }
+
+  function renderHoy() {
+    const tbody = document.getElementById('tbody-hoy');
+    const alertas = document.getElementById('alertas-hoy');
+    const stats = document.getElementById('stats-hoy');
+
+    // Agrupar por trabajador
+    const porTrabajador = {};
+    fichajosHoy.forEach(f => {
+      const tid = f.trabajador_id;
+      if (!porTrabajador[tid]) porTrabajador[tid] = { nombre: f.trabajador_nombre, fichajes: [] };
+      porTrabajador[tid].fichajes.push(f);
+    });
+
+    // Stats
+    const enJornada = Object.values(porTrabajador).filter(t => {
+      const ultimo = [...t.fichajes].sort((a,b) => String(a.timestamp_local).localeCompare(String(b.timestamp_local))).pop();
+      return ultimo && (ultimo.tipo_evento === 'ENTRADA' || ultimo.tipo_evento === 'FIN_PAUSA');
+    });
+    const enPausa = Object.values(porTrabajador).filter(t => {
+      const ultimo = [...t.fichajes].sort((a,b) => String(a.timestamp_local).localeCompare(String(b.timestamp_local))).pop();
+      return ultimo && ultimo.tipo_evento === 'PAUSA';
+    });
+
+    stats.innerHTML = `
+      <div class="stat-card verde"><div class="stat-num">${enJornada.length}</div><div class="stat-label">En jornada ahora</div></div>
+      <div class="stat-card naranja"><div class="stat-num">${enPausa.length}</div><div class="stat-label">En pausa ahora</div></div>
+      <div class="stat-card"><div class="stat-num">${Object.keys(porTrabajador).length}</div><div class="stat-label">Han fichado hoy</div></div>
+      <div class="stat-card"><div class="stat-num">${fichajosHoy.length}</div><div class="stat-label">Total eventos</div></div>
+    `;
+
+    // Alertas >9h
+    const limite = 9;
+    const alertasTxt = [];
+    Object.values(porTrabajador).forEach(t => {
+      const total = calcularTotalHoras(t.fichajes.sort((a,b) => String(a.timestamp_local).localeCompare(String(b.timestamp_local))));
+      const [h] = total.split(':').map(Number);
+      if (h >= limite) alertasTxt.push(`${t.nombre}: ${total}h`);
+    });
+    alertas.innerHTML = alertasTxt.length
+      ? `<div class="alert alert-warn">⚠️ <strong>Jornada larga (&ge;${limite}h):</strong> ${alertasTxt.join(' — ')}</div>`
+      : '';
+
+    // Tabla
+    if (fichajosHoy.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div>Sin fichajes hoy</div></td></tr>';
+      return;
+    }
+
+    const sorted = [...fichajosHoy].sort((a,b) =>
+      String(a.timestamp_local).localeCompare(String(b.timestamp_local)));
+
+    tbody.innerHTML = sorted.map(f => {
+      const hora = String(f.timestamp_local || '').substring(11, 16);
+      return `<tr>
+        <td><strong>${f.trabajador_nombre || ''}</strong></td>
+        <td>${hora}</td>
+        <td><span class="chip ${chipTipo(f.tipo_evento)}">${f.tipo_evento || ''}</span></td>
+        <td>${f.ubicacion === 'DESPLAZAMIENTO' ? '🚐 Desp.' : '🏭 Taller'}</td>
+        <td>${f.cliente || '—'}</td>
+        <td>—</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // PANEL RANGO
+  // ═══════════════════════════════════════════════════════
+  async function cargarRango() {
+    const desde  = document.getElementById('rango-desde').value;
+    const hasta  = document.getElementById('rango-hasta').value;
+    const tid    = document.getElementById('rango-trabajador').value;
+    const tbody  = document.getElementById('tbody-rango');
+
+    if (!desde || !hasta) { mostrarToast('Selecciona rango de fechas', 'err'); return; }
+
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px"><div class="loader loader-dark" style="margin:0 auto 10px"></div>Cargando…</td></tr>';
+
+    try {
+      const params = { desde, hasta };
+      if (tid) params.trabajador_id = tid;
+      const data = await apiGet('fichajes', params);
+      fichajesRango = data.fichajes || [];
+
+      if (fichajesRango.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div>Sin fichajes en este período</div></td></tr>';
+        return;
+      }
+
+      const sorted = [...fichajesRango].sort((a,b) =>
+        String(a.timestamp_local).localeCompare(String(b.timestamp_local)));
+
+      tbody.innerHTML = sorted.map(f => `
+        <tr>
+          <td>${String(f.timestamp_local || '').substring(0,10)}</td>
+          <td>${f.trabajador_nombre || ''}</td>
+          <td>${String(f.timestamp_local || '').substring(11,16)}</td>
+          <td><span class="chip ${chipTipo(f.tipo_evento)}">${f.tipo_evento || ''}</span></td>
+          <td>${f.ubicacion === 'DESPLAZAMIENTO' ? '🚐' : '🏭'} ${f.ubicacion || ''}</td>
+          <td>${f.cliente || '—'}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="prepararCorreccion('${f.id_fichaje}')">Corregir</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--rojo);padding:20px">${err.message}</td></tr>`;
+    }
+  }
+
+  function prepararCorreccion(id) {
+    showPanel('correcciones');
+    document.getElementById('corr-id').value = id;
+    document.getElementById('corr-id').focus();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // PANEL MENSUAL
+  // ═══════════════════════════════════════════════════════
+  async function cargarMensual() {
+    const mes  = document.getElementById('mes-sel').value;
+    const anio = document.getElementById('anio-sel').value;
+    const tbody = document.getElementById('tbody-mensual');
+
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px"><div class="loader loader-dark" style="margin:0 auto 10px"></div>Calculando…</td></tr>';
+
+    try {
+      const data = await apiGet('resumen_mensual', { mes, anio });
+      resumenMensual = data.resumen || [];
+
+      if (resumenMensual.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📊</div>Sin datos para este período</div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = resumenMensual.map(r => {
+        const extraClass = r.horas_extra > 0 ? 'style="color:var(--rojo);font-weight:700"' : '';
+        return `<tr>
+          <td><strong>${r.trabajador_nombre}</strong></td>
+          <td>${r.dias_con_fichaje} días</td>
+          <td>${r.horas_totales}h</td>
+          <td>${r.horas_pactadas}h</td>
+          <td ${extraClass}>${r.horas_extra > 0 ? '+' : ''}${r.horas_extra}h</td>
+        </tr>`;
+      }).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--rojo);padding:20px">${err.message}</td></tr>`;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // PANEL TRABAJADORES
+  // ═══════════════════════════════════════════════════════
+  async function cargarTrabajadoresAdmin() {
+    const tbody = document.getElementById('tbody-trabajadores');
+    try {
+      const data = await apiGet('trabajadores');
+      trabajadoresList = data.trabajadores || [];
+
+      // Actualizar select de rango
+      const sel = document.getElementById('rango-trabajador');
+      sel.innerHTML = '<option value="">Todos</option>' +
+        trabajadoresList.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+
+      if (trabajadoresList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">👷</div>Sin trabajadores. Crea el primero.</div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = trabajadoresList.map(t => `
+        <tr>
+          <td>
+            <span class="activo-dot ${t.activo ? 'on' : 'off'}"></span>
+            <strong>${t.nombre}</strong>
+          </td>
+          <td><span class="chip ${t.activo ? 'chip-verde' : 'chip-gris'}">${t.activo ? 'Activo' : 'Inactivo'}</span></td>
+          <td style="font-size:.8rem;color:var(--gris-texto)">${formatFecha(t.fecha_alta)}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="abrirModalTrabajador('${t.id}')">Editar</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--rojo);padding:20px">${err.message}</td></tr>`;
+    }
+  }
+
+  function abrirModalTrabajador(id) {
+    const modal = document.getElementById('modal-trabajador');
+    const title = document.getElementById('modal-trabajador-title');
+    const idInput = document.getElementById('modal-t-id');
+    const nombreInput = document.getElementById('modal-t-nombre');
+    const pinInput = document.getElementById('modal-t-pin');
+    const activoSel = document.getElementById('modal-t-activo');
+    const campoActivo = document.getElementById('campo-activo-wrap');
+
+    if (id) {
+      const t = trabajadoresList.find(t => t.id === id);
+      if (!t) return;
+      title.textContent = 'Editar trabajador';
+      idInput.value = id;
+      nombreInput.value = t.nombre;
+      pinInput.value = '';
+      pinInput.placeholder = 'Dejar vacío para no cambiar';
+      activoSel.value = String(t.activo);
+      campoActivo.style.display = 'block';
+    } else {
+      title.textContent = 'Nuevo trabajador';
+      idInput.value = '';
+      nombreInput.value = '';
+      pinInput.value = '';
+      pinInput.placeholder = 'PIN de 4 dígitos *';
+      campoActivo.style.display = 'none';
+    }
+
+    modal.classList.add('show');
+    nombreInput.focus();
+  }
+
+  function cerrarModalTrabajador() {
+    document.getElementById('modal-trabajador').classList.remove('show');
+  }
+
+  async function guardarTrabajador() {
+    const id     = document.getElementById('modal-t-id').value;
+    const nombre = document.getElementById('modal-t-nombre').value.trim();
+    const pin    = document.getElementById('modal-t-pin').value.trim();
+    const activo = document.getElementById('modal-t-activo').value;
+    const btn    = document.getElementById('btn-guardar-t');
+
+    if (!nombre) { mostrarToast('El nombre es obligatorio', 'err'); return; }
+    if (!id && !pin) { mostrarToast('El PIN es obligatorio para nuevos trabajadores', 'err'); return; }
+    if (pin && !/^\d{4}$/.test(pin)) { mostrarToast('El PIN debe ser 4 dígitos numéricos', 'err'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<div class="loader"></div>';
+
+    const body = { action: 'trabajador', token: ADMIN_TOKEN };
+    if (id) {
+      body.accion = 'editar';
+      body.id = id;
+      body.nombre = nombre;
+      if (pin) body.pin = pin;
+      body.activo = activo === 'true';
+    } else {
+      body.accion = 'crear';
+      body.nombre = nombre;
+      body.pin = pin;
+    }
+
+    try {
+      const data = await apiPost(body);
+      mostrarToast(data.mensaje || 'Guardado', 'ok');
+      cerrarModalTrabajador();
+      cargarTrabajadoresAdmin();
+    } catch (err) {
+      mostrarToast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // CORRECCIONES
+  // ═══════════════════════════════════════════════════════
+  async function enviarCorreccion() {
+    const id     = document.getElementById('corr-id').value.trim();
+    const campo  = document.getElementById('corr-campo').value;
+    const ant    = document.getElementById('corr-ant').value.trim();
+    const nuevo  = document.getElementById('corr-nuevo').value.trim();
+    const motivo = document.getElementById('corr-motivo').value.trim();
+
+    if (!id || !nuevo || !motivo) {
+      mostrarToast('ID, valor nuevo y motivo son obligatorios', 'err');
+      return;
+    }
+
+    try {
+      const data = await apiPost({
+        action: 'corregir',
+        token: ADMIN_TOKEN,
+        fichaje_id_original: id,
+        campo_modificado: campo,
+        valor_anterior: ant,
+        valor_nuevo: nuevo,
+        modificado_por: 'admin',
+        motivo: motivo
+      });
+      mostrarToast(data.mensaje || 'Corrección registrada', 'ok');
+      ['corr-id','corr-ant','corr-nuevo','corr-motivo'].forEach(i =>
+        document.getElementById(i).value = '');
+    } catch (err) {
+      mostrarToast(err.message, 'err');
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // CONFIGURACIÓN
+  // ═══════════════════════════════════════════════════════
+  async function cargarConfigAdmin() {
+    try {
+      const data = await apiGet('config');
+      cargarConfigUI(data.config || {});
+    } catch (err) {
+      mostrarToast('Error al cargar config: ' + err.message, 'err');
+    }
+  }
+
+  function cargarConfigUI(config) {
+    if (config.nombre_empresa)     document.getElementById('cfg-empresa').value = config.nombre_empresa;
+    if (config.jornada_diaria_horas) document.getElementById('cfg-jornada').value = config.jornada_diaria_horas;
+    if (config.horas_extra_max_anual) document.getElementById('cfg-extra-max').value = config.horas_extra_max_anual;
+    if (config.limite_jornada_horas) document.getElementById('cfg-limite-alerta').value = config.limite_jornada_horas;
+    if (config.nombre_empresa) document.getElementById('header-empresa').textContent = config.nombre_empresa + ' — Control Horario';
+  }
+
+  async function guardarConfig() {
+    const empresa = document.getElementById('cfg-empresa').value.trim();
+    const jornada = document.getElementById('cfg-jornada').value;
+    const extraMax = document.getElementById('cfg-extra-max').value;
+    const limiteAlerta = document.getElementById('cfg-limite-alerta').value;
+
+    try {
+      await Promise.all([
+        apiPost({ action: 'config', token: ADMIN_TOKEN, clave: 'nombre_empresa', valor: empresa }),
+        apiPost({ action: 'config', token: ADMIN_TOKEN, clave: 'jornada_diaria_horas', valor: jornada }),
+        apiPost({ action: 'config', token: ADMIN_TOKEN, clave: 'horas_extra_max_anual', valor: extraMax }),
+        apiPost({ action: 'config', token: ADMIN_TOKEN, clave: 'limite_jornada_horas', valor: limiteAlerta })
+      ]);
+      mostrarToast('Configuración guardada', 'ok');
+      if (empresa) document.getElementById('header-empresa').textContent = empresa + ' — Control Horario';
+    } catch (err) {
+      mostrarToast('Error: ' + err.message, 'err');
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // EXPORTAR CSV
+  // ═══════════════════════════════════════════════════════
+  function exportarCSV(tipo) {
+    let datos = [];
+    let nombreArchivo = '';
+
+    if (tipo === 'hoy') {
+      datos = fichajosHoy;
+      nombreArchivo = `fichajes_hoy_${new Date().toISOString().substring(0,10)}.csv`;
+    } else if (tipo === 'rango') {
+      datos = fichajesRango;
+      const d = document.getElementById('rango-desde').value;
+      const h = document.getElementById('rango-hasta').value;
+      nombreArchivo = `fichajes_${d}_${h}.csv`;
+    } else if (tipo === 'mensual') {
+      const mes  = document.getElementById('mes-sel').value.padStart(2,'0');
+      const anio = document.getElementById('anio-sel').value;
+      nombreArchivo = `resumen_mensual_${anio}-${mes}.csv`;
+
+      // CSV especial para mensual
+      const cabecera = 'Trabajador,Días trabajados,Horas totales,Horas pactadas,Horas extra\n';
+      const filas = resumenMensual.map(r =>
+        `"${r.trabajador_nombre}",${r.dias_con_fichaje},${r.horas_totales},${r.horas_pactadas},${r.horas_extra}`
+      ).join('\n');
+      descargarCSV(cabecera + filas, nombreArchivo);
+      return;
+    }
+
+    if (datos.length === 0) {
+      mostrarToast('No hay datos para exportar', 'err');
+      return;
+    }
+
+    const claves = Object.keys(datos[0]);
+    const cabecera = claves.join(',') + '\n';
+    const filas = datos.map(f =>
+      claves.map(k => {
+        const v = String(f[k] || '');
+        return v.includes(',') || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v;
+      }).join(',')
+    ).join('\n');
+
+    descargarCSV(cabecera + filas, nombreArchivo);
+    mostrarToast('CSV exportado', 'ok');
+  }
+
+  function descargarCSV(contenido, nombre) {
+    // BOM UTF-8 para Excel español
+    const bom = '﻿';
+    const blob = new Blob([bom + contenido], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombre;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // API
+  // ═══════════════════════════════════════════════════════
+  async function apiGet(action, params = {}) {
+    const url = new URL(API_URL);
+    url.searchParams.set('action', action);
+    url.searchParams.set('token', ADMIN_TOKEN);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    const res = await fetch(url.toString());
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error del servidor');
+    return data;
+  }
+
+  async function apiPost(body) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok && res.status !== 200) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error del servidor');
+    return data;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // UTILIDADES
+  // ═══════════════════════════════════════════════════════
+  function calcularTotalHoras(fichajes) {
+    let totalMs = 0;
+    let entradaTs = null;
+    const sorted = [...fichajes].sort((a,b) => String(a.timestamp_local).localeCompare(String(b.timestamp_local)));
+
+    for (const f of sorted) {
+      const tsStr = String(f.timestamp_local || '').replace('T', ' ');
+      if (!tsStr || tsStr.length < 16) continue;
+      const ts = new Date(tsStr);
+      if (f.tipo_evento === 'ENTRADA' || f.tipo_evento === 'FIN_PAUSA') {
+        entradaTs = ts;
+      } else if (f.tipo_evento === 'PAUSA' || f.tipo_evento === 'SALIDA') {
+        if (entradaTs) { totalMs += ts - entradaTs; entradaTs = null; }
+      }
+    }
+    if (entradaTs) totalMs += new Date() - entradaTs;
+    const mins = Math.floor(totalMs / 60000);
+    return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
+  }
+
+  function chipTipo(tipo) {
+    const map = { ENTRADA: 'chip-verde', PAUSA: 'chip-naranja', FIN_PAUSA: 'chip-azul', SALIDA: 'chip-gris' };
+    return map[tipo] || 'chip-gris';
+  }
+
+  function formatFecha(iso) {
+    if (!iso) return '—';
+    try { return new Date(iso).toLocaleDateString('es-ES'); } catch { return iso; }
+  }
+
+  let toastTimer;
+  function mostrarToast(msg, tipo = '', dur = 3000) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show ${tipo}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+  }
+</script>
+</body>
+</html>
